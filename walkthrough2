@@ -1,0 +1,74 @@
+# Walkthrough: Multi-Agent Bus Ticket Booking System
+
+We have successfully built and verified a Multi-Agent Bus Ticket Booking System featuring a premium Streamlit dashboard, a persistent JSON database, custom branding, and a dynamic Orchestrator-worker intelligence router.
+
+---
+
+## 🛠️ Completed Implementations
+
+We created and modified the following files under `c:\Users\M.Kiran Kumar\OneDrive\Desktop\Bus Ticket booking system`:
+
+1. **[requirements.txt](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/requirements.txt)**: Python package requirements (Streamlit, Gemini API, Groq, Pandas).
+2. **[.env.example](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/.env.example)**: Setup templates for Google Gemini and Groq API keys.
+3. **[tools/bus_data.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/tools/bus_data.py)**: Persists data in `db.json` on disk. Default routes have been updated to **Indian-only routes**:
+   - Bangalore ⇄ Chennai (Fare: ₹550 - ₹750)
+   - Mumbai ⇄ Pune (Fare: ₹300 - ₹400)
+   - Delhi ⇄ Jaipur (Fare: ₹450 - ₹600)
+   - Hyderabad ⇄ Bangalore (Fare: ₹800 - ₹1200)
+   - Chennai ⇄ Coimbatore (Fare: ₹650 - ₹950)
+4. **[.gitignore](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/.gitignore)**: Enforces privacy by ignoring `db.json` so it is never committed to Git.
+5. **[prompts/agent_prompts.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/prompts/agent_prompts.py)**: System prompts for the Orchestrator, Search, Booking, Payment, Support, and AI Engineer Agents (updated to use ₹ Rupee symbols and INR policy rates).
+6. **[agents/base_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/base_agent.py)**: Central client loader for Gemini / Groq LLMs with auto-fallback to simulation modes.
+7. **[agents/search_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/search_agent.py)**: Handles route searching and renders results as Markdown tables with Indian Rupee formatting.
+8. **[agents/booking_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/booking_agent.py)**: Gathers passenger details step-by-step and reserves seats.
+9. **[agents/payment_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/payment_agent.py)**: Handles mock transaction processing and prints ASCII boarding passes (updated to ₹ formatting).
+10. **[agents/support_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/support_agent.py)**: Support policy replies (baggage fee is ₹200, cancellation processing fee is ₹100) and cancellation routines.
+11. **[agents/orchestrator.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/orchestrator.py)**: Handles routing logic (supports JSON routing in LLM mode, and heuristic keyword routing in Simulation mode).
+12. **[app.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/app.py)**: Streamlit application frontend with:
+    - **Obsidian Dark Theme**: deep black background with glowing borders.
+    - **Futuristic Branding Logo**: Loads and embeds the custom generated `bus_icon.png` in base64 within a flexbox header card.
+    - **Indian Rupee Currency Formatting**: Fares, sidebar summary, ledger tables, and inventories all print pricing using the `₹` symbol.
+
+---
+
+## 🧪 Verification & Testing Results
+
+### 1. Automated Flow Tests
+We ran a comprehensive verification script representing a complete booking journey:
+- **Search Query**: "Show me buses from Bangalore to Chennai tomorrow"
+  - *Result*: Successfully routed to `SearchAgent` and generated schedule table (Fares: ₹550 - ₹750).
+- **Select Bus**: "I want to book BUS-XXXXXXXX-001"
+  - *Result*: Successfully routed to `BookingAgent` and started name collection.
+- **Provide Name, Email, Phone**:
+  - *Result*: Step-by-step parameter gathering and seat reservation.
+- **Select Seat**: "Seat-1"
+  - *Result*: Registered seat to passenger and generated a payment request with ticket ID.
+- **Pay**: "pay"
+  - *Result*: Routed to `PaymentAgent`, processed mock billing, and printed a beautifully formatted ASCII boarding pass showing the Bangalore ➔ Chennai route and the ₹550 fare.
+- **Cancellation**: "I want to cancel my ticket..."
+  - *Result*: Routed to `SupportAgent`, freed up the seat, and logged the cancellation.
+
+All steps passed successfully with zero errors.
+
+### 2. Manual UI Spin-up
+The Streamlit dev server is successfully running in the background:
+- **Local URL**: [http://localhost:8501](http://localhost:8501)
+- **Status**: RUNNING
+- **Hot-Reload**: Automatically reload completed with zero syntax/import errors.
+
+---
+
+## 🚀 How to Run locally
+
+1. Navigate to the project folder:
+   ```bash
+   cd "c:\Users\M.Kiran Kumar\OneDrive\Desktop\Bus Ticket booking system"
+   ```
+2. Activate the virtual environment:
+   - **PowerShell**: `.\venv\Scripts\Activate.ps1`
+   - **Command Prompt**: `.\venv\Scripts\activate.bat`
+3. Run the application:
+   ```bash
+   streamlit run app.py
+   ```
+4. Paste your free Gemini or Groq key in the sidebar if you wish to use live LLMs, or keep it set to **Simulation** for instant testing.

@@ -1,0 +1,12 @@
+# Local persistent JSON database (caching bookings and seat availability)
+db.json
+
+# Environment variables
+.env
+
+# Python caching and virtual environments
+__pycache__/
+*.pyc
+venv/
+.pytest_cache/
+.ipynb_checkpoints/

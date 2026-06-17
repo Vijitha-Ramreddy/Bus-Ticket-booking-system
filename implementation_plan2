@@ -1,0 +1,95 @@
+# Bug Fixes for Multi-Agent Bus Ticket Booking System
+
+This plan outlines the proposed fixes for the 8 bugs and issues identified during the codebase review. The fixes will improve UI reactivity, secure payment processing in simulation mode, prevent seat inventory leaks, resolve routing keyword conflicts, format LLM prompts correctly, enforce JSON output mode for Gemini, support flexible date parsing, and migrate the deprecated generative AI SDK.
+
+## User Review Required
+
+> [!WARNING]
+> - **Security Change**: The simulated checkout flow in `payment_agent.py` will no longer automatically checkout a random pending booking if the session's booking ID is missing. The user will be explicitly prompted to provide their Booking ID.
+> - **SDK Migration**: Upgrading from the deprecated `google-generativeai` to the modern `google-genai` SDK package. The user needs to ensure their Python environment is active when we reinstall requirements (or we will handle it in the venv).
+
+## Open Questions
+
+> [!NOTE]
+> No outstanding questions exist. The proposed changes are direct corrections of logical, security, and rendering bugs.
+
+---
+
+## Proposed Changes
+
+### 1. Configuration & Dependencies
+We will update the requirements to use the modern, supported Google GenAI SDK.
+
+#### [MODIFY] [requirements.txt](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/requirements.txt)
+- Replace `google-generativeai` with `google-genai` (line 2).
+
+---
+
+### 2. Base Agent & LLM Call
+We will rewrite the LLM integration to use the new `google-genai` SDK and enable JSON mode.
+
+#### [MODIFY] [base_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/base_agent.py)
+- Import `from google import genai` and `from google.genai import types` instead of `import google.generativeai as genai`.
+- Update the initialization of the Gemini client using `client = genai.Client(api_key=api_key)`.
+- Use the modern `client.models.generate_content(...)` method.
+- Add support for structured JSON output by passing `response_mime_type="application/json"` in the configuration (specifically when the router is active).
+
+---
+
+### 3. Heuristic Routing Logic
+We will resolve routing keyword conflicts to ensure generic word matches like "help" do not hijack booking/search intent.
+
+#### [MODIFY] [orchestrator.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/orchestrator.py)
+- In `run_simulation_router`, check for `bus_match` / `seat_match` / `email_match` BEFORE checking for general support keywords.
+- Remove generic words like `"help"` from support keywords, or only route to support if no other booking/search indicators are present.
+
+---
+
+### 4. Booking & Seat Management (Orphaned Reservations)
+We will ensure that changing a selected seat cancels the previous seat reservation in the database.
+
+#### [MODIFY] [booking_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/booking_agent.py)
+- Correct the format default interpolation bug by using `state.get("bus_id") or "Not Selected"` instead of `.get(key, "default")` (which returns `None` since the key exists).
+- Before calling `db.reserve_seat(...)` for a changed seat, detect if `state["booking_id"]` is already present. If present and the seat is different, call `self.db.cancel_booking(old_booking_id)` first to release the old seat.
+
+---
+
+### 5. Payment Agent Security
+We will secure the simulation checkout flow against cross-user ticket hijacking.
+
+#### [MODIFY] [payment_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/payment_agent.py)
+- Remove the automatic retrieval of the first global pending booking `pending_bookings[0]` when `booking_id` is missing in the session state.
+- Prompt the user to input their booking ID explicitly instead.
+
+---
+
+### 6. Date Parsing & Theme Lag
+We will resolve natural date query limits and UI theme rendering lag.
+
+#### [MODIFY] [search_agent.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/agents/search_agent.py)
+- Fallback gracefully when a natural date cannot be parsed by informing the user of the supported formats, or implement a basic parsing for common formats like `"next monday"` or `"25th june"`.
+
+#### [MODIFY] [app.py](file:///c:/Users/M.Kiran%20Kumar/OneDrive/Desktop/Bus%20Ticket%20booking%20system/app.py)
+- Move the theme toggle and session state check to the top of the script, before the CSS style block is rendered, to eliminate the 1-step visual lag.
+
+---
+
+## Verification Plan
+
+### Automated Tests
+- Run `test_flow2` via the virtual environment:
+  ```bash
+  venv\Scripts\python test_flow2
+  ```
+- Write a regression test script `test_fixes.py` to verify:
+  1. Seat release on seat change.
+  2. Security blockade (no cross-user booking hijack in payment).
+  3. Proper heuristic routing for prompts like *"help me book seat 5"*.
+
+### Manual Verification
+1. Run `streamlit run app.py` (via virtual environment).
+2. Toggle the theme (Light/Dark mode) in the sidebar. Verify the change is reflected instantly with no lag.
+3. Search for a bus, enter name, email, phone, and select a seat (e.g. Seat-5).
+4. Click on a different seat in the sidebar seat map (e.g. Seat-6). Verify in the active bookings ledger that Seat-5 is released (status changed or booking deleted) and Seat-6 is reserved.
+5. In a new browser window/session, attempt to type "pay" without booking first. Verify the Payment Agent asks for your Booking ID instead of paying for the previous session's ticket.
+6. Type *"help me book a bus from Bangalore to Chennai"* and verify it routes to `BookingAgent`/`SearchAgent` instead of `SupportAgent`.
